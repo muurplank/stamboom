@@ -102,5 +102,5 @@ html:has(dialog[open]){overflow:hidden}
 .cg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:44px 56px}#cijfers .w>.cg{margin-top:44px}.breed{grid-column:1/-1}
 .g1.g2{grid-template-columns:118px minmax(0,1fr)}.g1.g2 span{color:var(--ink)}.g2 i{white-space:nowrap}.g2 i::before{width:calc(var(--v)*.78);flex:none}
 @media(max-width:680px){.tg{grid-template-columns:1fr 1fr}.tl{padding:14px}.cg{grid-template-columns:minmax(0,1fr)}.tabs{gap:2px;padding-inline:4px}.tabs button{flex:1 1 auto;font-size:clamp(13px,3.9vw,15px);padding:0 4px}}
-.hk{display:flex;flex-direction:column}.kr.top .hk{justify-content:flex-end}.kr.top .hoofd{flex:none}
-.zs{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}.zs button{position:relative;margin-bottom:12px;border:0;background:var(--leaf);border-radius:3px 15px 3px 15px;padding:5px 16px;min-height:40px;font-weight:600}.zs button::after{content:"";position:absolute;left:50%;top:100%;width:3px;height:12px;background:var(--bark)}
+.kr .hoofd{height:100%}.kr.top{margin-bottom:44px}.tak{display:flex;justify-content:center;gap:clamp(8px,2vw,24px)}.tak .hoofd{flex:1;margin:0}
+@media(max-width:680px){.kr.top{grid-template-columns:1fr 2fr;gap:8px}.kr.top .hoofd{padding:13px 4px}.kr.top b{font-size:clamp(16px,5.5vw,28px)}.kr.top small{font-size:13px}}

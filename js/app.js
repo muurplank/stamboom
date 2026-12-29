@@ -11,7 +11,7 @@ const roep=n=>{const m=/\(([^)]+)\)/.exec(n);return m&&n[m.index-1]===' '&&!/^de
 const kort=n=>{if(n.length<23)return n;const m=/^(\S+)\s.*?((?:(?:\(de\)|de|van|der|den|du|’t|von)\s)*\S+)$/.exec(n);const r=roep(n)+' '+(m?m[2]:'');return r.length>23?r.slice(0,22)+'…':r};
 const soort={h:'Getrouwd',s:'Samenwonend',r:'Relatie',p:'Geregistreerd partnerschap'};
 const ik=()=>roep(P[T].n);
-let P=[],lijn=new Set(),open=new Set(),T,S;
+let wij=[],P=[],lijn=new Set(),open=new Set(),T,S;
 const op=i=>{const r=[];for(let p=P[i];p;p=P[p.p])r.push(p.i);return r};
 const lat=p=>{const a=op(T),b=op(p.i),z=b.findIndex(i=>a.includes(i)),y=a.indexOf(b[z]);
  if(p.i===T)return'';if(p.i===S)return'Neef van '+ik();
@@ -29,8 +29,8 @@ const kaart=i=>{const p=P[i],x=X[p.s]||{},o=P[p.p],br=o?o.c.filter(c=>c!==i):[],
  +(p.c.length?`<h3>${p.c.length===1?'Kind':p.c.length+' kinderen'}</h3>${p.c.map(li).join('')}`:'')
  +(br.length?`<h3>Broers en zussen</h3>${br.map(li).join('')}`:'');
  if(!$('dlg').open){$('dlg').showModal();history.pushState({kaart:1},'')}$('dlg').scrollTop=0};
-const maakLijn=()=>{const top=op(T),t=$('tree'),kr=(a,c)=>`<div class="kr ${c}">${a.map(i=>`<div class="hk">${c?`<div class="zs">${P[P[i].p].c.filter(z=>z!==i).map(z=>`<button data-i="${z}" title="${esc(P[z].n)}">${esc(roep(P[z].n))}</button>`).join('')}</div>`:''}<button class="hoofd" data-i="${i}"><b>${esc(c?roep(P[i].n):P[i].n)}</b><small>${c?'generatie 15':esc(ev(P[i].b))}</small></button></div>`).join('')}</div>`;
- t.insertAdjacentHTML('beforeend',kr([T,S],'top')+kr([P[T].p,P[S].p],'')+top.slice(2).map((i,k)=>{const p=P[i],ch=P[top[k+1]],q=p.m?.[ch.u],o=P[p.p],br=o?o.c.filter(c=>c!==i):[];
+const maakLijn=()=>{const top=op(T),t=$('tree'),krt=(i,c)=>`<button class="hoofd" data-i="${i}"><b>${esc(c?roep(P[i].n):P[i].n)}</b><small>${c?'generatie '+P[i].g_:esc(ev(P[i].b))}</small></button>`,ouders=[P[T].p,P[S].p];
+ t.insertAdjacentHTML('beforeend',`<div class="kr top">${ouders.map(o=>`<div class="tak">${wij.filter(i=>P[i].p===o).map(i=>krt(i,1)).join('')}</div>`).join('')}</div><div class="kr">${ouders.map(o=>krt(o,0)).join('')}</div>`+top.slice(2).map((i,k)=>{const p=P[i],ch=P[top[k+1]],q=p.m?.[ch.u],o=P[p.p],br=o?o.c.filter(c=>c!==i):[];
  return`<div class="r"><button class="wie" data-i="${i}"><b>${esc(p.n)}</b><span>${esc(jaren(p)||'jaartallen onbekend')}</span>${q?`<span>met ${esc(q.n)}${jr(q.w?.[0])?', '+jr(q.w[0]):''}</span>`:''}${X[p.s]?`<span class="vh">${esc(X[p.s].k)}</span>`:''}</button><div class="no" title="Generatie ${p.g_}">${p.g_}</div><div class="bl">${br.length?`<small>${br.length} ${br.length===1?'broer of zus':'broers en zussen'}</small>`+br.map(c=>`<button data-i="${c}" title="${esc(P[c].n+' '+jaren(P[c]))}">${esc(/^Levenloos/.test(P[c].n)?'levenloos geboren':roep(P[c].n))}</button>`).join(''):''}</div></div>`}).join(''));
  new ResizeObserver(teken).observe(t)};
 const NIV=['','Goed onderbouwd','Aannemelijk','Onzeker'];
@@ -40,9 +40,9 @@ const maakVerhalen=()=>{for(const g of VF)for(const v of g[1])if(isNaN(v[0]))v[0
  $('vl').innerHTML=VL.map(art).join('');$('vfl').innerHTML=VF.map(g=>`<h3>${esc(g[0])}</h3><div class="vg">${g[1].map(art).join('')}</div>`).join('');
  document.querySelectorAll('[data-n]').forEach(a=>a.onclick=e=>{e.preventDefault();$(a.dataset.n).scrollIntoView()})};
 const teken=()=>{const t=$('tree'),R=t.getBoundingClientRect();if(!R.width)return;const c=e=>{const r=e.getBoundingClientRect();return{x:r.left-R.left+r.width/2,y:r.top-R.top+r.height/2,t:r.top-R.top,b:r.bottom-R.top,l:r.left-R.left}};
- const K=[...t.querySelectorAll('.kr .hoofd')].map(c),N=[...t.querySelectorAll('.no')].map(c),n=N.length,x=N[0].x,y0=N[0].y-14,y1=N[n-1].y+40,br=(a,b,w)=>`<path d="M${a.x},${a.b-2} C${a.x},${(a.b+b.y)/2} ${b.x},${(a.b+b.y)/2} ${b.x},${b.y}" fill="none" stroke="var(--bark)" stroke-width="${w}" stroke-linecap="round"/>`;
+ const KT=[...t.querySelectorAll('.top .tak')].map(e=>[...e.children].map(c)),K=[...t.querySelectorAll('.kr:not(.top) .hoofd')].map(c),N=[...t.querySelectorAll('.no')].map(c),n=N.length,x=N[0].x,y0=N[0].y-14,y1=N[n-1].y+40,br=(a,b,w)=>`<path d="M${a.x},${a.b-2} C${a.x},${(a.b+b.y)/2} ${b.x},${(a.b+b.y)/2} ${b.x},${b.y}" fill="none" stroke="var(--bark)" stroke-width="${w}" stroke-linecap="round"/>`;
  let L='',Q='';N.forEach((q,k)=>{const f=k/(n-1),w=6+f*10,s=k%2?2:-2;L+=` L${q.x-w+s},${q.y}`;Q=` L${q.x+w+s},${q.y}`+Q});
- let h=br(K[0],{x:K[2].x,y:K[2].t+2},6)+br(K[1],{x:K[3].x,y:K[3].t+2},6)+br(K[2],{x,y:y0+6},9)+br(K[3],{x,y:y0+6},9)+`<path fill="var(--bark)" d="M${x-5},${y0}${L} Q${x-17},${y1-10} ${x-44},${y1+6} Q${x-14},${y1} ${x},${y1+14} Q${x+16},${y1} ${x+44},${y1+6} Q${x+17},${y1-10} ${Q.slice(2)} L${x+5},${y0}Z"/>`;
+ let h=KT.map((a,n)=>a.map(q=>br(q,{x:K[n].x,y:K[n].t+2},6)).join('')).join('')+K.map(q=>br(q,{x,y:y0+6},9)).join('')+`<path fill="var(--bark)" d="M${x-5},${y0}${L} Q${x-17},${y1-10} ${x-44},${y1+6} Q${x-14},${y1} ${x},${y1+14} Q${x+16},${y1} ${x+44},${y1+6} Q${x+17},${y1-10} ${Q.slice(2)} L${x+5},${y0}Z"/>`;
  t.querySelectorAll('.r').forEach((r,k)=>{const b=r.querySelector('.bl button');if(!b)return;const q=c(b),g=c(r.querySelector('.bl'));h+=`<path d="M${N[k].x+8},${N[k].y+(R.width<620?26:12)} Q${(N[k].x+g.l)/2+6},${q.y} ${q.l+3},${q.y}" fill="none" stroke="var(--bark)" stroke-width="3" stroke-linecap="round"/>`});
  t.querySelector('svg').innerHTML=h};
 // hele boom
@@ -51,14 +51,14 @@ const CW=236,RH=50,BW=190,vak=$('vak');
 const zet=()=>$('g').setAttribute('transform',`translate(${V.x} ${V.y}) scale(${V.k})`);
 const boom=()=>{let r=0;pos={};const loop=i=>{const p=P[i],k=open.has(i)?p.c:[];k.forEach(loop);pos[i]={x:(p.g_-1)*CW,y:k.length?(pos[k[0]].y+pos[k[k.length-1]].y)/2:r++*RH}};loop(0);
  let e='',h='';for(const i in pos){const p=P[i],a=pos[i];if(open.has(+i))for(const c of p.c){const b=pos[c],m=a.x+BW+(CW-BW)/2+8;e+=`<path class="e${lijn.has(c)?' p':''}" d="M${a.x+BW},${a.y+20} C${m},${a.y+20} ${m-10},${b.y+20} ${b.x},${b.y+20}"/>`}
- h+=`<g class="n${lijn.has(+i)?' p':''}${+i===T||+i===S?' ik':''}${+i===hit?' hit':''}" data-i="${i}" transform="translate(${a.x} ${a.y})"><title>${esc(p.n)}</title><rect width="${BW}" height="40" rx="7"/><text x="10" y="17">${esc(kort(p.n))}</text><text class="j" x="10" y="33">${esc(jaren(p))}</text></g>`;
+ h+=`<g class="n${lijn.has(+i)?' p':''}${wij.includes(+i)?' ik':''}${+i===hit?' hit':''}" data-i="${i}" transform="translate(${a.x} ${a.y})"><title>${esc(p.n)}</title><rect width="${BW}" height="40" rx="7"/><text x="10" y="17">${esc(kort(p.n))}</text><text class="j" x="10" y="33">${esc(jaren(p))}</text></g>`;
  if(p.c.length)h+=`<g class="k" data-k="${i}" transform="translate(${a.x+BW} ${a.y+20})"><circle class="tik" r="22"/><circle r="${open.has(+i)?9:14}"/><text y="4">${open.has(+i)?'−':p.t_}</text></g>`}
  $('g').innerHTML=e+h;zet()};
 const naar=(i,k)=>{V.k=k||V.k;const a=pos[i];V.x=vak.clientWidth/2-(a.x+BW/2)*V.k;V.y=vak.clientHeight/2-(a.y+20)*V.k;zet()};
 const naarOns=()=>{V.k=Math.max(.78,Math.min(1,vak.clientWidth/(CW*3+10)));const a=pos[T],b=pos[S];V.x=vak.clientWidth-(a.x+BW+18)*V.k;V.y=vak.clientHeight/2-((a.y+b.y)/2+20)*V.k;zet()};
 const toon=i=>{op(i).slice(1).forEach(j=>open.add(j));hit=i;ga('boom');boom();naar(i,Math.max(V.k,.85))};
 const zoom=(f,x=vak.clientWidth/2,y=vak.clientHeight/2)=>{const k=Math.min(2.2,Math.max(.12,V.k*f));V.x=x-(x-V.x)*k/V.k;V.y=y-(y-V.y)*k/V.k;V.k=k;zet()};
-const reset=()=>{open=new Set([...lijn].filter(i=>i!==T&&i!==S));hit=-1};
+const reset=()=>{open=new Set([...lijn].filter(i=>!wij.includes(i)));hit=-1};
 let eerst=true;
 const ga=(v,h=true)=>{for(const n of['lijn','verhalen','cijfers','boom']){$(n).hidden=n!==v;$('t-'+n).setAttribute('aria-selected',n===v)}if(h)try{history.replaceState(null,'','#'+v)}catch{}if(v==='boom'&&eerst){eerst=false;boom();naarOns()}if(v==='lijn')teken()};
 const ptr=new Map();let mv=0,dd=0;
@@ -74,7 +74,7 @@ $('dlg').addEventListener('close',()=>{if(history.state?.kaart)history.back()});
 $('x').onclick=()=>$('dlg').close();$('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()};
 $('t-lijn').onclick=()=>ga('lijn');$('t-boom').onclick=()=>ga('boom');$('t-verhalen').onclick=()=>ga('verhalen');$('t-cijfers').onclick=()=>ga('cijfers');
 $('b-in').onclick=()=>zoom(1.3);$('b-uit').onclick=()=>zoom(1/1.3);
-$('b-ik').onclick=()=>{op(T).concat(op(S)).forEach(i=>i!==T&&i!==S&&open.add(i));boom();naarOns()};$('b-0').onclick=()=>{naar(0,.9);V.x=20;zet()};
+$('b-ik').onclick=()=>{op(T).concat(op(S)).forEach(i=>!wij.includes(i)&&open.add(i));boom();naarOns()};$('b-0').onclick=()=>{naar(0,.9);V.x=20;zet()};
 $('b-op').onclick=()=>{P.forEach(p=>open.add(p.i));boom();naarOns()};$('b-dicht').onclick=()=>{reset();boom();naarOns()};
 const vl=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 $('q').oninput=()=>{const w=vl($('q').value).split(/\s+/).filter(Boolean),r=$('res');if(!w.length){r.hidden=true;return}
@@ -120,8 +120,8 @@ const maakCijfers=()=>{
 };
 const start=d=>{P=d.personen;X=d.kort;VL=d.lijn;VF=d.familie;K=d.controle;P.forEach(p=>{p.g_=p.p==null?1:P[p.p].g_+1;p.t_=0});P.forEach(p=>{if(p.p!=null)for(const i of op(p.p))P[i].t_++});
  P.forEach(p=>p.z_=vl([p.n,...['b','bp','d','g'].map(k=>p[k]?.join(' ')),jr(p.b?.[0]),...(p.m||[]).map(q=>q.n+' '+(q.w||[]).join(' '))].filter(Boolean).join(' ')));
- [T,S]=d.wij;lijn=new Set([...op(T),...op(S)]);reset();
- $('tel').textContent=P.length;$('telp').textContent=P.reduce((a,p)=>a+(p.m?.length||0),0);document.querySelectorAll('.wij').forEach(e=>e.textContent=roep(P[T].n)+' en '+roep(P[S].n));maakLijn();maakVerhalen();maakCijfers();
+ wij=d.wij;[T,S]=wij;lijn=new Set(wij.flatMap(op));reset();
+ $('tel').textContent=P.length;$('telp').textContent=P.reduce((a,p)=>a+(p.m?.length||0),0);document.querySelectorAll('.wij').forEach(e=>e.textContent=wij.map(i=>roep(P[i].n)).join(', ').replace(/, ([^,]*)$/,' en $1'));maakLijn();maakVerhalen();maakCijfers();
  const G=[];P.forEach(p=>{const g=G[p.g_-1]??={n:0,a:9999,b:0};g.n++;const y=+(/\d{4}/.exec(p.b?.[0]||p.bp?.[0]||'')||0);if(y&&!/^v/.test(p.b?.[0]||'')){g.a=Math.min(g.a,y);g.b=Math.max(g.b,y)}});const mx=Math.max(...G.map(g=>g.n));
  $('gt').textContent=`Generatie ${G.findIndex(g=>g.n===mx)+1} is met ${mx} personen de grootste`;
  $('gen').innerHTML=G.map((g,i)=>`<div class="g1${i===14?' z':''}"><b>${i+1}</b><span>${g.b?(g.a===g.b?g.a:g.a+'–'+g.b):'onbekend'}</span><i style="--v:${g.n/mx*100}%">${g.n}</i></div>`).join('');
