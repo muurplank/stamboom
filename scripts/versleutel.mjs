@@ -1,4 +1,4 @@
-// Versleutelt private/stamboom.json en private/verhalen.json tot data/stamboom.enc.json.
+// Versleutelt private/stamboom.json, private/verhalen.json en private/plaatsen.json tot data/stamboom.enc.json.
 // Gebruik: node scripts/versleutel.mjs
 // Het wachtwoord staat in private/wachtwoord.txt. Bestaat dat bestand niet, dan wordt er een gemaakt.
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
@@ -18,7 +18,7 @@ const wachtwoord = readFileSync(pad('private/wachtwoord.txt'), 'utf8').toLowerCa
 if (wachtwoord.length < 16) throw new Error('Wachtwoord te kort: gebruik minstens 16 letters of cijfers.');
 
 const lees = f => JSON.parse(readFileSync(pad('private/' + f), 'utf8'));
-const inhoud = gzipSync(JSON.stringify({ personen: lees('stamboom.json'), ...lees('verhalen.json') }), { level: 9 });
+const inhoud = gzipSync(JSON.stringify({ personen: lees('stamboom.json'), plaatsen: lees('plaatsen.json'), ...lees('verhalen.json') }), { level: 9 });
 
 const zout = c.getRandomValues(new Uint8Array(16)), iv = c.getRandomValues(new Uint8Array(12));
 const basis = await c.subtle.importKey('raw', new TextEncoder().encode(wachtwoord), 'PBKDF2', false, ['deriveKey']);

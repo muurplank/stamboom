@@ -1,3 +1,4 @@
+import{maakOntdek,vernoemdKaart}from'./ontdek.js';
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 // Verhalen en aantekeningen komen uit het versleutelde bestand
 let X={},VL=[],VF=[],K=[];
@@ -24,6 +25,7 @@ const kaart=i=>{const p=P[i],x=X[p.s]||{},o=P[p.p],br=o?o.c.filter(c=>c!==i):[],
  $('d').innerHTML=`<h2 id="dn">${esc(p.n)}</h2><p class="v">${esc(lat(p))}</p><dl>${row('Generatie',p.g_)}${row('Bekend als',x.k)}${row('Geboren',ev(p.b))}${row('Gedoopt',ev(p.bp))}${row('Overleden',p.d?ev(p.d)+(p.a?` (${p.a.replace(/^geen.*/,'jonger dan een jaar')}${/^geen/.test(p.a)?'':' oud'})`:''):p.dd?'datum onbekend':'')}${row('Oorzaak',p.o)}${row('Begraven',ev(p.g))}${row('Gecremeerd',ev(p.cr))}${row('Bijzonder',p.ad?'geadopteerd':'')}</dl><button id="toon" data-t="${i}">Toon in de hele boom</button>`
  +[...VL,...VF.flatMap(g=>g[1])].filter(v=>v[0]===i).map(v=>`<h3>${esc(v[1])}</h3><p>${esc(v[2])}</p>${voet(v)}`).join('')
  +(x.a?`<h3>Akten</h3>${x.a.map(a=>`<a class="a" href="${OA+a[1]}">${esc(a[0])}</a>`).join('')}`:'')
+ +vernoemdKaart(p)
  +(o?`<h3>Ouder uit de familie</h3>${li(o.i)}${mo?`<div class="m">Andere ouder: <b>${esc(mo)}</b></div>`:''}`:'')
  +(p.m?`<h3>${p.m.length>1?'Partners':'Partner'}</h3>${p.m.map(q=>`<div class="m"><b>${esc(q.n)}</b><small>${esc([soort[q.k]+(q.w?' '+ev(q.w):''),q.z&&'ontbonden '+dat(q.z),q.b&&'geboren '+ev(q.b),!q.b?.[0]&&q.bp&&'gedoopt '+ev(q.bp),q.d&&'overleden '+ev(q.d),q.o&&'ouder(s): '+q.o].filter(Boolean).join(' · '))}</small></div>`).join('')}`:'')
  +(p.c.length?`<h3>${p.c.length===1?'Kind':p.c.length+' kinderen'}</h3>${p.c.map(li).join('')}`:'')
@@ -60,7 +62,7 @@ const toon=i=>{op(i).slice(1).forEach(j=>open.add(j));hit=i;ga('boom');boom();na
 const zoom=(f,x=vak.clientWidth/2,y=vak.clientHeight/2)=>{const k=Math.min(2.2,Math.max(.12,V.k*f));V.x=x-(x-V.x)*k/V.k;V.y=y-(y-V.y)*k/V.k;V.k=k;zet()};
 const reset=()=>{open=new Set([...lijn].filter(i=>!wij.includes(i)));hit=-1};
 let eerst=true;
-const ga=(v,h=true)=>{for(const n of['lijn','verhalen','cijfers','boom']){$(n).hidden=n!==v;$('t-'+n).setAttribute('aria-selected',n===v)}if(h)try{history.replaceState(null,'','#'+v)}catch{}if(v==='boom'&&eerst){eerst=false;boom();naarOns()}if(v==='lijn')teken()};
+const ga=(v,h=true)=>{for(const n of['lijn','verhalen','cijfers','boom','ontdek']){$(n).hidden=n!==v;$('t-'+n).setAttribute('aria-selected',n===v)}if(h)try{history.replaceState(null,'','#'+v)}catch{}if(v==='boom'&&eerst){eerst=false;boom();naarOns()}if(v==='lijn')teken()};
 const ptr=new Map();let mv=0,dd=0;
 vak.addEventListener('pointerdown',e=>{ptr.set(e.pointerId,[e.clientX,e.clientY]);mv=0;dd=0});
 addEventListener('pointermove',e=>{const o=ptr.get(e.pointerId);if(!o)return;const dx=e.clientX-o[0],dy=e.clientY-o[1];mv+=Math.abs(dx)+Math.abs(dy);ptr.set(e.pointerId,[e.clientX,e.clientY]);
@@ -72,7 +74,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b&
 // Terugknop van de telefoon sluit de persoonskaart
 $('dlg').addEventListener('close',()=>{if(history.state?.kaart)history.back()});addEventListener('popstate',()=>{if($('dlg').open)$('dlg').close()});
 $('x').onclick=()=>$('dlg').close();$('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()};
-$('t-lijn').onclick=()=>ga('lijn');$('t-boom').onclick=()=>ga('boom');$('t-verhalen').onclick=()=>ga('verhalen');$('t-cijfers').onclick=()=>ga('cijfers');
+$('t-lijn').onclick=()=>ga('lijn');$('t-boom').onclick=()=>ga('boom');$('t-verhalen').onclick=()=>ga('verhalen');$('t-cijfers').onclick=()=>ga('cijfers');$('t-ontdek').onclick=()=>ga('ontdek');
 $('b-in').onclick=()=>zoom(1.3);$('b-uit').onclick=()=>zoom(1/1.3);
 $('b-ik').onclick=()=>{op(T).concat(op(S)).forEach(i=>!wij.includes(i)&&open.add(i));boom();naarOns()};$('b-0').onclick=()=>{naar(0,.9);V.x=20;zet()};
 $('b-op').onclick=()=>{P.forEach(p=>open.add(p.i));boom();naarOns()};$('b-dicht').onclick=()=>{reset();boom();naarOns()};
@@ -136,12 +138,12 @@ const maakCijfers=()=>{
 const start=d=>{P=d.personen;X=d.kort;VL=d.lijn;VF=d.familie;K=d.controle;P.forEach(p=>{p.g_=p.p==null?1:P[p.p].g_+1;p.t_=0});P.forEach(p=>{if(p.p!=null)for(const i of op(p.p))P[i].t_++});
  P.forEach(p=>p.z_=vl([p.n,...['b','bp','d','g'].map(k=>p[k]?.join(' ')),jr(p.b?.[0]),...(p.m||[]).map(q=>q.n+' '+(q.w||[]).join(' '))].filter(Boolean).join(' ')));
  wij=d.wij;[T,S]=wij;lijn=new Set(wij.flatMap(op));reset();
- $('tel').textContent=P.length;$('telp').textContent=P.reduce((a,p)=>a+(p.m?.length||0),0);document.querySelectorAll('.wij').forEach(e=>e.textContent=wij.map(i=>roep(P[i].n)).join(', ').replace(/, ([^,]*)$/,' en $1'));maakLijn();maakVerhalen();maakCijfers();
+ $('tel').textContent=P.length;$('telp').textContent=P.reduce((a,p)=>a+(p.m?.length||0),0);document.querySelectorAll('.wij').forEach(e=>e.textContent=wij.map(i=>roep(P[i].n)).join(', ').replace(/, ([^,]*)$/,' en $1'));maakLijn();maakVerhalen();maakCijfers();maakOntdek({P,Z:d.plaatsen||{},lijn,wij,op,jaren,roep});
  const G=[];P.forEach(p=>{const g=G[p.g_-1]??={n:0,a:9999,b:0};g.n++;const y=+(/\d{4}/.exec(p.b?.[0]||p.bp?.[0]||'')||0);if(y&&!/^v/.test(p.b?.[0]||'')){g.a=Math.min(g.a,y);g.b=Math.max(g.b,y)}});const mx=Math.max(...G.map(g=>g.n));
  $('gt').textContent=`Generatie ${G.findIndex(g=>g.n===mx)+1} is met ${mx} personen de grootste`;
  $('gen').innerHTML=G.map((g,i)=>`<div class="g1${i===14?' z':''}"><b>${i+1}</b><span>${g.b?(g.a===g.b?g.a:g.a+'–'+g.b):'onbekend'}</span><i style="--v:${g.n/mx*100}%">${g.n}</i></div>`).join('');
  $('chk').innerHTML=K.map(k=>`<li><button data-i="${k[0]}">${esc(P[k[0]].n)}</button><br>${esc(k[1])}</li>`).join('');
- const h=()=>ga(['#boom','#verhalen','#cijfers'].includes(location.hash)?location.hash.slice(1):'lijn',false);addEventListener('hashchange',h);h();document.fonts?.ready.then(teken)};
+ const h=()=>ga(['#boom','#verhalen','#cijfers','#ontdek'].includes(location.hash)?location.hash.slice(1):'lijn',false);addEventListener('hashchange',h);h();document.fonts?.ready.then(teken)};
 
 // ---- Slot: het databestand is versleuteld met AES-256-GCM, de sleutel komt uit het wachtwoord
 const SL='stamboom-wachtwoord',norm=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');

@@ -10,7 +10,7 @@ In de stamboom staan mensen die nog leven. Daarom staan de gegevens hier alleen 
 
 ## Gegevens aanpassen
 
-1. Wijzig `private/stamboom.json` (personen) of `private/verhalen.json` (verhalen en aantekeningen).
+1. Wijzig `private/stamboom.json` (personen) of `private/verhalen.json` (verhalen en aantekeningen). Komt er een nieuwe plaats bij, zet dan de breedte- en lengtegraad in `private/plaatsen.json`, anders ontbreekt die op de kaart.
 2. Voer `node scripts/versleutel.mjs` uit.
 3. Commit en push. GitHub Pages werkt de site vanzelf bij.
 
