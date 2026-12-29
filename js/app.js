@@ -60,7 +60,7 @@ const toon=i=>{op(i).slice(1).forEach(j=>open.add(j));hit=i;ga('boom');boom();na
 const zoom=(f,x=vak.clientWidth/2,y=vak.clientHeight/2)=>{const k=Math.min(2.2,Math.max(.12,V.k*f));V.x=x-(x-V.x)*k/V.k;V.y=y-(y-V.y)*k/V.k;V.k=k;zet()};
 const reset=()=>{open=new Set([...lijn].filter(i=>i!==T&&i!==S));hit=-1};
 let eerst=true;
-const ga=(v,h=true)=>{for(const n of['lijn','verhalen','boom']){$(n).hidden=n!==v;$('t-'+n).setAttribute('aria-selected',n===v)}if(h)try{history.replaceState(null,'','#'+v)}catch{}if(v==='boom'&&eerst){eerst=false;boom();naarOns()}if(v==='lijn')teken()};
+const ga=(v,h=true)=>{for(const n of['lijn','verhalen','cijfers','boom']){$(n).hidden=n!==v;$('t-'+n).setAttribute('aria-selected',n===v)}if(h)try{history.replaceState(null,'','#'+v)}catch{}if(v==='boom'&&eerst){eerst=false;boom();naarOns()}if(v==='lijn')teken()};
 const ptr=new Map();let mv=0,dd=0;
 vak.addEventListener('pointerdown',e=>{ptr.set(e.pointerId,[e.clientX,e.clientY]);mv=0;dd=0});
 addEventListener('pointermove',e=>{const o=ptr.get(e.pointerId);if(!o)return;const dx=e.clientX-o[0],dy=e.clientY-o[1];mv+=Math.abs(dx)+Math.abs(dy);ptr.set(e.pointerId,[e.clientX,e.clientY]);
@@ -72,7 +72,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b&
 // Terugknop van de telefoon sluit de persoonskaart
 $('dlg').addEventListener('close',()=>{if(history.state?.kaart)history.back()});addEventListener('popstate',()=>{if($('dlg').open)$('dlg').close()});
 $('x').onclick=()=>$('dlg').close();$('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()};
-$('t-lijn').onclick=()=>ga('lijn');$('t-boom').onclick=()=>ga('boom');$('t-verhalen').onclick=()=>ga('verhalen');
+$('t-lijn').onclick=()=>ga('lijn');$('t-boom').onclick=()=>ga('boom');$('t-verhalen').onclick=()=>ga('verhalen');$('t-cijfers').onclick=()=>ga('cijfers');
 $('b-in').onclick=()=>zoom(1.3);$('b-uit').onclick=()=>zoom(1/1.3);
 $('b-ik').onclick=()=>{op(T).concat(op(S)).forEach(i=>i!==T&&i!==S&&open.add(i));boom();naarOns()};$('b-0').onclick=()=>{naar(0,.9);V.x=20;zet()};
 $('b-op').onclick=()=>{P.forEach(p=>open.add(p.i));boom();naarOns()};$('b-dicht').onclick=()=>{reset();boom();naarOns()};
@@ -81,15 +81,52 @@ $('q').oninput=()=>{const w=vl($('q').value).split(/\s+/).filter(Boolean),r=$('r
  const f=P.filter(p=>w.every(s=>p.z_.includes(s))).sort((a,b)=>w.every(s=>vl(b.n).includes(s))-w.every(s=>vl(a.n).includes(s)));r.hidden=false;
  r.innerHTML=f.length?f.slice(0,40).map(p=>`<button data-i="${p.i}">${esc(p.n)}<small>${esc([jaren(p),p.m&&'met '+p.m.map(q=>q.n).join(' en ')].filter(Boolean).join(' · '))}</small></button>`).join('')+(f.length>40?`<p style="padding:8px 10px">Nog ${f.length-40} meer. Typ verder om te verfijnen.</p>`:''):'<p style="padding:10px">Niemand gevonden. Probeer een andere spelling, zoals Baars in plaats van Beers.</p>'};
 $('q').onfocus=()=>{if($('q').value)$('q').oninput()};$('q').onkeydown=e=>{if(e.key==='Escape')$('res').hidden=true;if(e.key==='Enter'){e.preventDefault();$('res').querySelector('button')?.click()}};
+// ---- Cijfers
+const maakCijfers=()=>{
+ // alleen volledige datums (d-m-jjjj), als [jaar, maand, dag]
+ const D=s=>{const m=/^(\d+)-(\d+)-(\d{4})$/.exec(s||'');return m&&[+m[3],+m[2],+m[1]]};
+ const jarenTussen=(a,b)=>b[0]-a[0]-(b[1]<a[1]||b[1]===a[1]&&b[2]<a[2]?1:0);
+ const dagen=(a,b)=>(Date.UTC(b[0],b[1]-1,b[2])-Date.UTC(a[0],a[1]-1,a[2]))/864e5;
+ const jaar=p=>{const s=p.b?.[0]||p.bp?.[0]||'';return/^(vóór|na)/.test(s)?0:+(/\d{4}/.exec(s)||0)};
+ const plaats=p=>(p.b?.[1]||p.bp?.[1]||'').replace(/\s+RK kerk$/i,'');
+ const echt=P.filter(p=>!/^Levenloos/.test(p.n)),gem=a=>a.reduce((s,x)=>s+x,0)/a.length;
+ const tel=a=>{const m=new Map;a.filter(Boolean).forEach(x=>m.set(x,(m.get(x)||0)+1));return[...m].sort((x,y)=>y[1]-x[1])};
+ const hoogste=(a,f)=>a.reduce((x,y)=>f(y)>f(x)?y:x);
+ const leven=echt.map(p=>({p,g:D(p.b?.[0])||D(p.bp?.[0]),d:D(p.d?.[0])})).filter(x=>x.g&&x.d).map(x=>({...x,l:jarenTussen(x.g,x.d)}));
+ const oud=hoogste(leven,x=>dagen(x.g,x.d)),gezin=hoogste(P,p=>p.c.length);
+ // duur van een huwelijk: tot scheiding of het eerste overlijden, alleen als dat einde bekend is
+ const trouw=P.flatMap(p=>(p.m||[]).filter(q=>q.k==='h'&&D(q.w?.[0])).map(q=>({p,q,w:D(q.w[0])})));
+ const duur=trouw.filter(x=>D(x.p.d?.[0])&&D(x.q.d?.[0])).map(x=>({...x,e:[x.p.d[0],x.q.d[0],x.q.z].map(D).filter(Boolean).reduce((a,b)=>dagen(a,b)<0?b:a)})).map(x=>({...x,l:jarenTussen(x.w,x.e),n:dagen(x.w,x.e)}));
+ const lang=hoogste(duur,x=>x.n),jong=hoogste(trouw.filter(x=>D(x.p.b?.[0])),x=>-dagen(D(x.p.b[0]),x.w));
+ const sprong=P.filter(p=>p.p!=null&&jaar(p)&&jaar(P[p.p])).map(p=>jaar(p)-jaar(P[p.p]));
+ const meer=P.reduce((n,o)=>n+tel(o.c.map(c=>D(P[c].b?.[0])&&P[c].b[0])).filter(x=>x[1]>1).length,0);
+ const tegel=(k,g,e,i,t)=>`<div class="tl"><span>${k}</span><b>${g} <small>${e}</small></b>${i==null?`<p>${esc(t)}</p>`:`<button class="wv" data-i="${i}">${esc(t)}</button>`}</div>`;
+ $('tg').innerHTML=tegel('Oudst geworden',oud.l,'jaar',oud.p.i,oud.p.n)+tegel('Grootste gezin',gezin.c.length,'kinderen',gezin.i,gezin.n)
+  +tegel('Langste huwelijk',lang.l,'jaar',lang.p.i,`${lang.p.n} en ${lang.q.n}`)+tegel('Jongst getrouwd',jarenTussen(D(jong.p.b[0]),jong.w),'jaar',jong.p.i,`${jong.p.n}, in ${jong.w[0]}`)
+  +tegel('Tussen ouder en kind',Math.round(gem(sprong)),'jaar',null,'gemiddeld leeftijdsverschil')+tegel('Meerlingen',meer,'keer',null,'broers en zussen met dezelfde geboortedag');
+ const graf=(titel,uitleg,rijen,eenheid='')=>{const mx=Math.max(...rijen.map(r=>r[1]));return`<section><h3>${esc(titel)}</h3><p>${esc(uitleg)}</p><div class="gen">${rijen.map(r=>`<div class="g1 g2"><span>${esc(r[0])}</span><i style="--v:${r[1]/mx*100}%">${r[1]}${eenheid}</i></div>`).join('')}</div></section>`};
+ const per=[];for(const p of P){const y=jaar(p);if(y>=1700){const k=Math.floor((y-1700)/25);per[k]=(per[k]||0)+1}}
+ const namen=tel(echt.map(p=>p.n.split(' ')[0])).slice(0,10),plek=tel(P.map(plaats)).slice(0,10);
+ const mnd=Array(12).fill(0);echt.forEach(p=>{const d=D(p.b?.[0]);if(d)mnd[d[1]-1]++});
+ const MN=['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
+ // na 1924 leven te veel mensen nog: dan zou het gemiddelde te laag uitvallen
+ const vak5=[[1700,1749],[1750,1799],[1800,1849],[1850,1899],[1900,1924]].map(([a,b])=>[a+'–'+b,leven.filter(x=>x.g[0]>=a&&x.g[0]<=b)]);
+ $('cg').innerHTML=graf(`${namen[0][0]} is de populairste voornaam`,'Aantal personen met deze eerste voornaam',namen)
+  +graf(`De meesten zijn geboren in ${plek[0][0]}`,'Aantal geboorten of dopen per plaats, de tien grootste',plek)
+  +graf('Geboorten door de eeuwen heen','Aantal per kwart eeuw, vanaf 1700',Array.from(per,(n,k)=>[`${1700+k*25}–${1724+k*25}`,n||0]))
+  +graf(`${MN[mnd.indexOf(Math.max(...mnd))].replace(/^./,c=>c.toUpperCase())} is de drukste verjaardagsmaand`,'Aantal geboorten per maand',MN.map((m,k)=>[m,mnd[k]]))
+  +graf('Hoe oud werden volwassenen?','Gemiddelde leeftijd van wie 18 of ouder werd, per geboorteperiode',vak5.map(([n,v])=>[n,Math.round(gem(v.filter(x=>x.l>=18).map(x=>x.l)))]),' jaar')
+  +graf('Jong gestorven kinderen','Deel dat vóór de vijfde verjaardag overleed, per geboorteperiode, van wie beide datums bekend zijn',vak5.map(([n,v])=>[n,Math.round(v.filter(x=>x.l<5).length/v.length*100)]),'%');
+};
 const start=d=>{P=d.personen;X=d.kort;VL=d.lijn;VF=d.familie;K=d.controle;P.forEach(p=>{p.g_=p.p==null?1:P[p.p].g_+1;p.t_=0});P.forEach(p=>{if(p.p!=null)for(const i of op(p.p))P[i].t_++});
  P.forEach(p=>p.z_=vl([p.n,...['b','bp','d','g'].map(k=>p[k]?.join(' ')),jr(p.b?.[0]),...(p.m||[]).map(q=>q.n+' '+(q.w||[]).join(' '))].filter(Boolean).join(' ')));
  T=P.length-2;S=P.length-1;lijn=new Set([...op(T),...op(S)]);reset();
- $('tel').textContent=P.length;$('telp').textContent=P.reduce((a,p)=>a+(p.m?.length||0),0);document.querySelectorAll('.wij').forEach(e=>e.textContent=roep(P[T].n)+' en '+roep(P[S].n));maakLijn();maakVerhalen();
+ $('tel').textContent=P.length;$('telp').textContent=P.reduce((a,p)=>a+(p.m?.length||0),0);document.querySelectorAll('.wij').forEach(e=>e.textContent=roep(P[T].n)+' en '+roep(P[S].n));maakLijn();maakVerhalen();maakCijfers();
  const G=[];P.forEach(p=>{const g=G[p.g_-1]??={n:0,a:9999,b:0};g.n++;const y=+(/\d{4}/.exec(p.b?.[0]||p.bp?.[0]||'')||0);if(y&&!/^v/.test(p.b?.[0]||'')){g.a=Math.min(g.a,y);g.b=Math.max(g.b,y)}});const mx=Math.max(...G.map(g=>g.n));
  $('gt').textContent=`Generatie ${G.findIndex(g=>g.n===mx)+1} is met ${mx} personen de grootste`;
  $('gen').innerHTML=G.map((g,i)=>`<div class="g1${i===14?' z':''}"><b>${i+1}</b><span>${g.b?(g.a===g.b?g.a:g.a+'–'+g.b):'onbekend'}</span><i style="--v:${g.n/mx*100}%">${g.n}</i></div>`).join('');
  $('chk').innerHTML=K.map(k=>`<li><button data-i="${k[0]}">${esc(P[k[0]].n)}</button><br>${esc(k[1])}</li>`).join('');
- const h=()=>ga(['#boom','#verhalen'].includes(location.hash)?location.hash.slice(1):'lijn',false);addEventListener('hashchange',h);h();document.fonts?.ready.then(teken)};
+ const h=()=>ga(['#boom','#verhalen','#cijfers'].includes(location.hash)?location.hash.slice(1):'lijn',false);addEventListener('hashchange',h);h();document.fonts?.ready.then(teken)};
 
 // ---- Slot: het databestand is versleuteld met AES-256-GCM, de sleutel komt uit het wachtwoord
 const SL='stamboom-wachtwoord',norm=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
