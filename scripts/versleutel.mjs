@@ -15,7 +15,8 @@ if (!existsSync(pad('private/wachtwoord.txt'))) {
 }
 // Zelfde normalisatie als in js/app.js: hoofdletters, spaties en streepjes maken niet uit
 const wachtwoord = readFileSync(pad('private/wachtwoord.txt'), 'utf8').toLowerCase().replace(/[^a-z0-9]/g, '');
-if (wachtwoord.length < 16) throw new Error('Wachtwoord te kort: gebruik minstens 16 letters of cijfers.');
+if (!wachtwoord) throw new Error('Het wachtwoord is leeg.');
+if (wachtwoord.length < 16) console.warn('Let op: dit wachtwoord is kort. Minstens 16 letters of cijfers is veiliger.');
 
 const lees = f => JSON.parse(readFileSync(pad('private/' + f), 'utf8'));
 const inhoud = gzipSync(JSON.stringify({ personen: lees('stamboom.json'), plaatsen: lees('plaatsen.json'), ...lees('verhalen.json') }), { level: 9 });
