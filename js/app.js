@@ -104,7 +104,22 @@ const maakCijfers=()=>{
  $('tg').innerHTML=tegel('Oudst geworden',oud.l,'jaar',oud.p.i,oud.p.n)+tegel('Grootste gezin',gezin.c.length,'kinderen',gezin.i,gezin.n)
   +tegel('Langste huwelijk',lang.l,'jaar',lang.p.i,`${lang.p.n} en ${lang.q.n}`)+tegel('Jongst getrouwd',jarenTussen(D(jong.p.b[0]),jong.w),'jaar',jong.p.i,`${jong.p.n}, in ${jong.w[0]}`)
   +tegel('Tussen ouder en kind',Math.round(gem(sprong)),'jaar',null,'gemiddeld leeftijdsverschil')+tegel('Meerlingen',meer,'keer',null,'broers en zussen met dezelfde geboortedag');
- const graf=(titel,uitleg,rijen,eenheid='')=>{const mx=Math.max(...rijen.map(r=>r[1]));return`<section><h3>${esc(titel)}</h3><p>${esc(uitleg)}</p><div class="gen">${rijen.map(r=>`<div class="g1 g2"><span>${esc(r[0])}</span><i style="--v:${r[1]/mx*100}%">${r[1]}${eenheid}</i></div>`).join('')}</div></section>`};
+ const graf=(titel,uitleg,rijen,eenheid='')=>{const mx=Math.max(...rijen.map(r=>r[1]));return`<section><h3>${esc(titel)}</h3><p>${esc(uitleg)}</p><div class="gen">${rijen.map(r=>`<div class="g1 g2">${r[2]==null?`<span>${esc(r[0])}</span>`:`<button data-i="${r[2]}" title="${esc(P[r[2]].n)}">${esc(r[0])}</button>`}<i style="--v:${r[1]/mx*100}%">${r[1]}${eenheid}</i></div>`).join('')}</div></section>`};
+ // eigen lijn: de voorvaders van de jongste generatie, van oud naar jong
+ const VV=[...lijn].filter(i=>!wij.includes(i)).map(i=>P[i]).sort((a,b)=>a.g_-b.g_||jaar(a)-jaar(b)),inVV=new Set(VV);
+ const naam=p=>`${roep(p.n)}, ${jaar(p)||'gen. '+p.g_}`;
+ const lv=leven.filter(x=>inVV.has(x.p)),lo=hoogste(lv,x=>dagen(x.g,x.d)),lg=hoogste(VV,p=>p.c.length),lh=hoogste(duur.filter(x=>inVV.has(x.p)),x=>x.n);
+ // leeftijd van de vader bij de geboorte van de volgende in de lijn (bij meer dan een: de oudste)
+ const geb=p=>D(p.b?.[0])||D(p.bp?.[0]);
+ const va=VV.map(p=>{const k=p.c.filter(c=>lijn.has(c)).map(c=>geb(P[c])).filter(Boolean).sort((a,b)=>dagen(b,a))[0];return geb(p)&&k&&[naam(p),jarenTussen(geb(p),k),p.i]}).filter(Boolean);
+ const vroeg=new Set(leven.filter(x=>x.l<5).map(x=>x.p.i));
+ $('tgl').innerHTML=tegel('Voorvaders in beeld',VV.length,'mannen',null,`in ${VV[VV.length-1].g_} generaties`)+tegel('Oudst geworden',lo.l,'jaar',lo.p.i,lo.p.n)+tegel('Grootste gezin',lg.c.length,'kinderen',lg.i,lg.n)
+  +tegel('Langste huwelijk',lh.l,'jaar',lh.p.i,`${lh.p.n} en ${lh.q.n}`)+tegel('Kinderen samen',VV.reduce((n,p)=>n+p.c.length,0),'',null,'in al deze gezinnen')
+  +tegel('Tussen vader en kind',Math.round(gem(va.map(x=>x[1]))),'jaar',null,`gemiddeld in onze lijn; in de hele familie ${Math.round(gem(sprong))}`);
+ $('cgl').innerHTML=graf('Hoe oud werden onze voorvaders?','Leeftijd bij overlijden, voor zover beide datums bekend zijn',lv.sort((a,b)=>a.p.g_-b.p.g_).map(x=>[naam(x.p),x.l,x.p.i]),' jaar')
+  +graf('Vader van de volgende generatie','Leeftijd bij de geboorte van het kind dat onze lijn voortzet',va,' jaar')
+  +graf('Kinderen per gezin','Aantal bekende kinderen van elke voorvader, uit alle huwelijken samen',VV.map(p=>[naam(p),p.c.length,p.i]))
+  +graf('Kinderen die jong stierven','Aantal dat vóór de vijfde verjaardag overleed, per vader, voor zover beide datums bekend zijn',VV.filter(p=>p.c.some(c=>vroeg.has(c))).map(p=>[naam(p),p.c.filter(c=>vroeg.has(c)).length,p.i]));
  const per=[];for(const p of P){const y=jaar(p);if(y>=1700){const k=Math.floor((y-1700)/25);per[k]=(per[k]||0)+1}}
  const namen=tel(echt.map(p=>p.n.split(' ')[0])).slice(0,10),plek=tel(P.map(plaats)).slice(0,10);
  const mnd=Array(12).fill(0);echt.forEach(p=>{const d=D(p.b?.[0]);if(d)mnd[d[1]-1]++});
